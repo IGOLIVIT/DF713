@@ -27,6 +27,7 @@ class GameViewModel: ObservableObject {
         var position: CGFloat
         let targetBeatTime: Double
         var isHit: Bool = false
+        let lane: Int // 0, 1, 2, 3 - четыре дорожки
     }
     
     init(soundEngine: SoundEngine) {
@@ -73,19 +74,30 @@ class GameViewModel: ObservableObject {
         guard let level = currentLevel else { return }
         
         let randomFragment = level.soundFragments.randomElement() ?? level.soundFragments[0]
+        let randomLane = Int.random(in: 0...3) // Случайная дорожка из 4
+        
         let activeFragment = ActiveFragment(
             fragment: randomFragment,
             position: -10,
-            targetBeatTime: gameTime
+            targetBeatTime: gameTime,
+            lane: randomLane
         )
         
         activeFragments.append(activeFragment)
     }
     
-    func tapFragment(at index: Int) {
+    func tapFragment(at index: Int, inLane lane: Int) {
         guard index < activeFragments.count else { return }
         
         let fragment = activeFragments[index]
+        
+        // Проверяем что попали в правильную дорожку
+        guard fragment.lane == lane else {
+            comboMultiplier = 1
+            soundEngine.playErrorSound()
+            return
+        }
+        
         let position = fragment.position
         
         // Check if tap is within acceptable range (40-60 is the target zone)

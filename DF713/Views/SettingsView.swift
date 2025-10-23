@@ -48,7 +48,7 @@ struct SettingsView: View {
                 
                 // Settings list
                 ScrollView {
-                    VStack(spacing: 20) {
+                    VStack(spacing: 25) {
                         // Audio Section
                         SettingsSection(title: "Audio") {
                             SettingsToggle(
@@ -62,28 +62,30 @@ struct SettingsView: View {
                             }
                         }
                         
-                        // Gameplay Section
-                        SettingsSection(title: "Gameplay") {
+                        // Statistics
+                        SettingsSection(title: "Statistics") {
                             VStack(spacing: 15) {
-                                SettingsToggle(
-                                    title: "Haptic Feedback",
-                                    icon: "hand.tap.fill",
-                                    isOn: $viewModel.isHapticsEnabled,
-                                    soundEngine: soundEngine
+                                StatItemView(
+                                    icon: "star.fill",
+                                    title: "Total Score",
+                                    value: "\(gameViewModel.userProfile.totalScore)",
+                                    color: .accentYellow
                                 )
                                 
-                                DifficultyPicker(viewModel: viewModel, soundEngine: soundEngine)
+                                StatItemView(
+                                    icon: "checkmark.circle.fill",
+                                    title: "Levels Completed",
+                                    value: "\(gameViewModel.userProfile.levelsCompleted)/\(gameViewModel.levels.count)",
+                                    color: .accentGreen
+                                )
+                                
+                                StatItemView(
+                                    icon: "music.note",
+                                    title: "Fragments Collected",
+                                    value: "\(gameViewModel.userProfile.soundFragmentsCollected)",
+                                    color: .accentYellow
+                                )
                             }
-                        }
-                        
-                        // Display Section
-                        SettingsSection(title: "Display") {
-                            SettingsToggle(
-                                title: "Show FPS",
-                                icon: "gauge",
-                                isOn: $viewModel.showFPS,
-                                soundEngine: soundEngine
-                            )
                         }
                         
                         // Data Section
@@ -195,46 +197,30 @@ struct SettingsToggle: View {
     }
 }
 
-struct DifficultyPicker: View {
-    @ObservedObject var viewModel: SettingsViewModel
-    let soundEngine: SoundEngine
+struct StatItemView: View {
+    let icon: String
+    let title: String
+    let value: String
+    let color: Color
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 20))
-                    .foregroundColor(.accentYellow)
-                    .frame(width: 40)
-                
-                Text("Difficulty")
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
-                    .foregroundColor(.textPrimary)
-            }
-            .padding(.horizontal)
+        HStack {
+            Image(systemName: icon)
+                .font(.system(size: 20))
+                .foregroundColor(color)
+                .frame(width: 40)
             
-            HStack(spacing: 12) {
-                ForEach(viewModel.difficultyOptions, id: \.self) { difficulty in
-                    Button(action: {
-                        soundEngine.playButtonTap()
-                        viewModel.changeDifficulty(to: difficulty)
-                    }) {
-                        Text(difficulty.capitalized)
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .foregroundColor(viewModel.gameDifficulty == difficulty ? .appBackground : .textPrimary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(
-                                viewModel.gameDifficulty == difficulty ? 
-                                    Color.accentYellow : Color.clear
-                            )
-                            .cornerRadius(12)
-                    }
-                }
-            }
-            .padding(.horizontal)
+            Text(title)
+                .font(.system(size: 16, weight: .medium, design: .rounded))
+                .foregroundColor(.textPrimary)
+            
+            Spacer()
+            
+            Text(value)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundColor(color)
         }
-        .padding(.vertical)
+        .padding()
         .neumorphic()
     }
 }

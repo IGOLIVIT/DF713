@@ -144,6 +144,8 @@ struct ActiveGameView: View {
     @ObservedObject var soundEngine: SoundEngine
     let level: GameLevel
     
+    let numberOfLanes = 4
+    
     var body: some View {
         VStack(spacing: 0) {
             // Game header
@@ -190,21 +192,48 @@ struct ActiveGameView: View {
             
             Spacer()
             
-            // Game area
-            ZStack {
-                // Target zone
-                RoundedRectangle(cornerRadius: 20)
-                    .strokeBorder(Color.accentGreen, lineWidth: 4)
-                    .frame(height: 100)
-                    .padding(.horizontal, 40)
+            // Game area with 4 lanes
+            GeometryReader { geometry in
+                let laneWidth = geometry.size.width / CGFloat(numberOfLanes)
                 
-                // Active fragments
-                ForEach(Array(viewModel.activeFragments.enumerated()), id: \.element.id) { index, fragment in
-                    FragmentView(fragment: fragment)
-                        .offset(y: calculateYOffset(for: fragment.position))
-                        .onTapGesture {
-                            viewModel.tapFragment(at: index)
+                ZStack {
+                    // Lane dividers
+                    HStack(spacing: 0) {
+                        ForEach(0..<numberOfLanes, id: \.self) { lane in
+                            VStack {
+                                Spacer()
+                                // Target zone for each lane
+                                RoundedRectangle(cornerRadius: 15)
+                                    .strokeBorder(Color.accentGreen, lineWidth: 3)
+                                    .frame(height: 80)
+                                Spacer()
+                            }
+                            .frame(width: laneWidth)
+                            .background(
+                                Rectangle()
+                                    .fill(Color.white.opacity(0.02))
+                            )
+                            .overlay(
+                                Rectangle()
+                                    .fill(Color.white.opacity(0.1))
+                                    .frame(width: 1),
+                                alignment: .trailing
+                            )
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                handleLaneTap(lane: lane, laneWidth: laneWidth, geometry: geometry)
+                            }
                         }
+                    }
+                    
+                    // Active fragments
+                    ForEach(Array(viewModel.activeFragments.enumerated()), id: \.element.id) { index, fragment in
+                        FragmentView(fragment: fragment)
+                            .position(
+                                x: laneWidth * CGFloat(fragment.lane) + laneWidth / 2,
+                                y: calculateYPosition(for: fragment.position, in: geometry.size.height)
+                            )
+                    }
                 }
             }
             .frame(height: 500)
@@ -217,9 +246,18 @@ struct ActiveGameView: View {
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(.textPrimary)
                 
-                Text("Target: \(level.targetScore)")
-                    .font(.system(size: 16, weight: .medium, design: .rounded))
-                    .foregroundColor(.textSecondary)
+                HStack(spacing: 15) {
+                    Text("Target: \(level.targetScore)")
+                        .font(.system(size: 16, weight: .medium, design: .rounded))
+                        .foregroundColor(.textSecondary)
+                    
+                    Text("•")
+                        .foregroundColor(.textSecondary)
+                    
+                    Text("\(level.bpm) BPM")
+                        .font(.system(size: 16, weight: .medium, design: .rounded))
+                        .foregroundColor(.textSecondary)
+                }
             }
             .padding()
             .neumorphic()
@@ -227,8 +265,20 @@ struct ActiveGameView: View {
         }
     }
     
-    private func calculateYOffset(for position: CGFloat) -> CGFloat {
-        return (position - 50) * 4
+    private func calculateYPosition(for position: CGFloat, in height: CGFloat) -> CGFloat {
+        // Позиция от -10 до 100
+        // -10 = верх экрана, 50 = центр (целевая зона), 100 = низ
+        let normalizedPosition = (position + 10) / 110.0 // 0...1
+        return height * normalizedPosition
+    }
+    
+    private func handleLaneTap(lane: Int, laneWidth: CGFloat, geometry: GeometryProxy) {
+        // Найти фрагмент в этой дорожке ближайший к целевой зоне
+        let fragmentsInLane = viewModel.activeFragments.enumerated().filter { $0.element.lane == lane }
+        
+        if let closest = fragmentsInLane.min(by: { abs($0.element.position - 50) < abs($1.element.position - 50) }) {
+            viewModel.tapFragment(at: closest.offset, inLane: lane)
+        }
     }
 }
 
